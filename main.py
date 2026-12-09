@@ -14,6 +14,13 @@ import sys
 
 _TRANS = bytes.maketrans(b".SE#", b"\x01\x01\x01\x00")
 
+# The grader mounts the case input at /input and the output at /output
+# (docker driver). Under the process driver the same mounts are exposed
+# via env vars instead, so honour those first with the mounted paths
+# as fallback — this is the pattern the kit's own null entry uses.
+INPUT_DIR = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
+OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
 
 def solve(data):
     lines = data.split(b"\n")
@@ -175,12 +182,12 @@ def main():
     in_path = None
     out_name = None
     try:
-        names = os.listdir("/input")
+        names = os.listdir(INPUT_DIR)
     except OSError:
         names = []
     for name in names:
         if name.endswith(".in"):
-            in_path = os.path.join("/input", name)
+            in_path = os.path.join(INPUT_DIR, name)
             out_name = name[:-3] + ".out"
             break
     if in_path is None:
@@ -189,10 +196,10 @@ def main():
     with open(in_path, "rb") as f:
         data = f.read()
     try:
-        os.makedirs("/output", exist_ok=True)
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
     except OSError:
         pass
-    with open(os.path.join("/output", out_name), "wb") as f:
+    with open(os.path.join(OUTPUT_DIR, out_name), "wb") as f:
         f.write(solve(data))
 
 
